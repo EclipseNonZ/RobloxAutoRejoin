@@ -297,8 +297,24 @@ export class InstanceMonitor {
       this.notifyUpdate();
 
       if (presence !== 2) {
-        logger.info(`${instance.accountName} is NOT in game (presence: ${label}) → disconnect`);
-        this.handleDisconnect(accountId, `Not in game (${label})`);
+        logger.info(`${instance.accountName} is NOT in game (presence: ${label}) → waiting 15s to confirm...`);
+        instance.lastLog = `Not in game (${label}) — confirming in 15s...`;
+        this.notifyUpdate();
+
+        // Wait 15s then check again to confirm
+        await new Promise((r) => setTimeout(r, 15000));
+        const presence2 = await this.checkPresence(instance.robloxUserId);
+        const label2 = ['Offline', 'Online', 'InGame', 'InStudio', 'Invisible'][presence2] || 'Unknown';
+
+        if (presence2 === 2) {
+          logger.info(`${instance.accountName} is back in game after recheck — no action`);
+          instance.lastLog = `Presence: InGame (confirmed)`;
+          this.notifyUpdate();
+          continue;
+        }
+
+        logger.info(`${instance.accountName} confirmed NOT in game (${label2}) → disconnect`);
+        this.handleDisconnect(accountId, `Not in game (${label2})`);
       }
     }
   }
