@@ -210,13 +210,13 @@ export class InstanceMonitor {
         }
       }
 
-      instance.lastLog = 'Relaunching...';
+      instance.lastLog = 'Waiting 30s before relaunch...';
       this.notifyUpdate();
 
       logger.info(`Processing relaunch: ${instance.accountName} → place ${instance.placeId}`);
 
       // Delay before relaunch
-      await new Promise((r) => setTimeout(r, 5000));
+      await new Promise((r) => setTimeout(r, 30000));
 
       // Double-check presence right before launch
       if (instance.robloxUserId) {
