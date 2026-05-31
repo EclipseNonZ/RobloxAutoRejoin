@@ -16,6 +16,8 @@ const logger = new Logger('AccountManager');
 
 export interface Account {
   id: string;
+  alias: string;
+  password: string | null;
   roblox_user_id: string | null;
   username: string | null;
   display_name: string | null;
@@ -32,6 +34,8 @@ export class AccountManager {
     const rows = storeGetAll();
     const accounts: Account[] = rows.map((r) => ({
       ...r,
+      alias: r.alias || r.username || 'Account',
+      password: r.password ?? null,
       session_valid: storeHasSession(r.id),
     }));
     return accounts;
@@ -40,15 +44,22 @@ export class AccountManager {
   async getAccountById(id: string): Promise<Account | null> {
     const row = storeGetById(id);
     if (!row) return null;
-    return { ...row, session_valid: storeHasSession(id) };
+    return {
+      ...row,
+      alias: row.alias || row.username || 'Account',
+      password: row.password ?? null,
+      session_valid: storeHasSession(id),
+    };
   }
 
-  async addAccount(username: string): Promise<Account> {
+  async addAccount(alias: string, password: string | null = null): Promise<Account> {
     const id = uuidv4();
     const now = new Date().toISOString();
 
     insertAccount({
       id,
+      alias,
+      password,
       roblox_user_id: null,
       username: null,
       display_name: null,
@@ -59,8 +70,32 @@ export class AccountManager {
       updated_at: now,
     });
 
-    logger.info(`Account added: ${username} (${id})`);
+    logger.info(`Account added: ${alias} (${id})`);
     return (await this.getAccountById(id))!;
+  }
+
+  async importAccount(alias: string, password: string, cookie: string): Promise<Account | null> {
+    const account = await this.addAccount(alias, password);
+    const sessionManager = new SessionManager();
+    await sessionManager.saveSession(account.id, cookie);
+    return this.refreshAccountInfo(account.id);
+  }
+
+  async exportAccountsCsv(): Promise<string> {
+    const sessionManager = new SessionManager();
+    const rows = await this.getAllAccounts();
+    const csvRows = ['username,password,cookie'];
+
+    for (const row of rows) {
+      const cookie = await sessionManager.getSessionCookie(row.id);
+      csvRows.push(
+        [row.username || '', row.password || '', cookie || '']
+          .map((value) => this.escapeCsvValue(value))
+          .join(',')
+      );
+    }
+
+    return csvRows.join('\r\n');
   }
 
   async removeAccount(id: string): Promise<void> {
@@ -161,5 +196,13 @@ export class AccountManager {
       req.on('error', () => resolve(null));
       req.end();
     });
+  }
+
+  private escapeCsvValue(value: string): string {
+    if (value.includes('"') || value.includes(',') || value.includes('\n') || value.includes('\r')) {
+      return `"${value.replace(/"/g, '""')}"`;
+    }
+
+    return value;
   }
 }

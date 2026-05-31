@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Save, FolderOpen, Zap, Puzzle, Server } from 'lucide-react';
+import { Save, FolderOpen, Zap, Puzzle, Server, Download } from 'lucide-react';
 import { getAPI } from '../utils/ipc';
 import type { AppSettings } from '../types';
 
@@ -7,6 +7,7 @@ const Settings: React.FC = () => {
   const [settings, setSettings] = useState<AppSettings>({});
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     loadSettings();
@@ -38,6 +39,31 @@ const Settings: React.FC = () => {
     }
   };
 
+  const handleExportCsv = async () => {
+    setExporting(true);
+    try {
+      const api = getAPI();
+      const result = await api.accounts.exportCsv();
+      if (!result.success || !result.data) {
+        return;
+      }
+
+      const blob = new Blob([result.data], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = 'roblox-accounts.csv';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      // handle error
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const updateSetting = <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
   };
@@ -56,6 +82,26 @@ const Settings: React.FC = () => {
         >
           <Save size={16} />
           {saved ? 'Saved!' : saving ? 'Saving...' : 'Save Settings'}
+        </button>
+      </div>
+
+      <div className="mb-6 card flex items-center justify-between gap-4">
+        <div>
+          <h2 className="font-semibold text-white">Export Accounts</h2>
+          <p className="text-sm text-surface-200/60 mt-1">
+            Download all accounts as CSV in username,password,cookie format.
+          </p>
+          <p className="text-xs text-surface-200/40 mt-1">
+            Example: test,pass,cookie
+          </p>
+        </div>
+        <button
+          onClick={handleExportCsv}
+          disabled={exporting}
+          className="btn-secondary flex items-center gap-2 whitespace-nowrap"
+        >
+          <Download size={16} />
+          {exporting ? 'Exporting...' : 'Export CSV'}
         </button>
       </div>
 

@@ -8,7 +8,7 @@ import AddAccountModal from './AddAccountModal';
 const Sidebar: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { accounts, addAccountWithLogin, loading } = useAccounts();
+  const { accounts, addAccountWithLogin, importAccountsFromText, loading } = useAccounts();
   const [showAddModal, setShowAddModal] = useState(false);
 
   const isActive = (path: string) => location.pathname === path;
@@ -19,6 +19,15 @@ const Sidebar: React.FC = () => {
       setShowAddModal(false);
       navigate(`/account/${account.id}`);
     }
+  };
+
+  const handleImportAccounts = async (text: string) => {
+    const result = await importAccountsFromText(text);
+    if (result.imported.length > 0) {
+      setShowAddModal(false);
+      navigate(`/account/${result.imported[0].accountId}`);
+    }
+    return result;
   };
 
   return (
@@ -98,6 +107,7 @@ const Sidebar: React.FC = () => {
       {showAddModal && (
         <AddAccountModal
           onAddWithLogin={handleAddWithLogin}
+          onImportAccounts={handleImportAccounts}
           onClose={() => setShowAddModal(false)}
         />
       )}

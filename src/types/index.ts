@@ -1,6 +1,7 @@
 export interface Account {
   id: string;
   alias: string;
+  password: string | null;
   roblox_user_id: string | null;
   username: string | null;
   display_name: string | null;
@@ -61,6 +62,8 @@ export interface ElectronAPI {
     getById: (id: string) => Promise<IpcResponse<Account>>;
     add: (data: { alias: string }) => Promise<IpcResponse<Account>>;
     addWithLogin: () => Promise<IpcResponse<Account>>;
+    importFromText: (text: string) => Promise<IpcResponse<{ imported: Array<{ alias: string; accountId: string }>; failed: Array<{ line: string; reason: string }> }>>;
+    exportCsv: () => Promise<IpcResponse<string>>;
     remove: (id: string) => Promise<IpcResponse>;
     rename: (id: string, alias: string) => Promise<IpcResponse>;
     refreshInfo: (id: string) => Promise<IpcResponse<Account>>;

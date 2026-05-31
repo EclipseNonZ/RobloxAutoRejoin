@@ -7,6 +7,7 @@ A local desktop application for managing multiple Roblox accounts. Built with **
 ## Features
 
 - **Account Management** — Add, remove, rename accounts with avatar display
+- **Bulk Import** — Paste `username:password:cookie` lines to add multiple accounts at once
 - **Session Management** — Securely store Roblox session cookies (encrypted via DPAPI)
 - **Multi-Instance Launcher** — Launch multiple Roblox instances with different accounts
 - **Process Detection** — Detect and manage running Roblox processes
@@ -103,6 +104,8 @@ npm run electron:build
 3. **Copy your `.ROBLOSECURITY` cookie** from browser dev tools
 4. **Paste the cookie** into the account's session input
 5. **Launch Roblox** for that account — the app handles auth
+
+For bulk imports, open the Add Account dialog and paste one account per line using `username:password:cookie`. The password field is accepted for compatibility but is not stored.
 
 ## License
 

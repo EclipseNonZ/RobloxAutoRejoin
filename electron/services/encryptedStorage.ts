@@ -10,6 +10,8 @@ const logger = new Logger('EncryptedStorage');
 
 interface AccountRow {
   id: string;
+  alias?: string;
+  password?: string | null;
   roblox_user_id: string | null;
   username: string | null;
   display_name: string | null;

@@ -7,6 +7,8 @@ export interface ElectronAPI {
     getById: (id: string) => Promise<unknown>;
     add: (data: { alias: string }) => Promise<unknown>;
     addWithLogin: () => Promise<unknown>;
+    importFromText: (text: string) => Promise<unknown>;
+    exportCsv: () => Promise<unknown>;
     remove: (id: string) => Promise<unknown>;
     rename: (id: string, alias: string) => Promise<unknown>;
     refreshInfo: (id: string) => Promise<unknown>;
@@ -54,6 +56,8 @@ const api: ElectronAPI = {
     getById: (id) => ipcRenderer.invoke('accounts:getById', id),
     add: (data) => ipcRenderer.invoke('accounts:add', data),
     addWithLogin: () => ipcRenderer.invoke('accounts:addWithLogin'),
+    importFromText: (text) => ipcRenderer.invoke('accounts:importFromText', text),
+    exportCsv: () => ipcRenderer.invoke('accounts:exportCsv'),
     remove: (id) => ipcRenderer.invoke('accounts:remove', id),
     rename: (id, alias) => ipcRenderer.invoke('accounts:rename', id, alias),
     refreshInfo: (id) => ipcRenderer.invoke('accounts:refreshInfo', id),

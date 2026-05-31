@@ -9,6 +9,7 @@ interface UseAccountsReturn {
   refresh: () => Promise<void>;
   addAccount: (alias: string) => Promise<Account | null>;
   addAccountWithLogin: () => Promise<Account | null>;
+  importAccountsFromText: (text: string) => Promise<{ imported: Array<{ alias: string; accountId: string }>; failed: Array<{ line: string; reason: string }> }>;
   loginBrowser: (accountId: string) => Promise<Account | null>;
   removeAccount: (id: string) => Promise<boolean>;
   renameAccount: (id: string, alias: string) => Promise<boolean>;
@@ -79,6 +80,25 @@ export function useAccounts(): UseAccountsReturn {
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Unknown error');
         return null;
+      }
+    },
+    [refresh]
+  );
+
+  const importAccountsFromText = useCallback(
+    async (text: string): Promise<{ imported: Array<{ alias: string; accountId: string }>; failed: Array<{ line: string; reason: string }> }> => {
+      try {
+        const api = getAPI();
+        const result = await api.accounts.importFromText(text);
+        if (result.success && result.data) {
+          await refresh();
+          return result.data;
+        }
+        setError(result.error || 'Failed to import accounts');
+        return { imported: [], failed: [] };
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Unknown error');
+        return { imported: [], failed: [] };
       }
     },
     [refresh]
@@ -222,6 +242,7 @@ export function useAccounts(): UseAccountsReturn {
     refresh,
     addAccount,
     addAccountWithLogin,
+    importAccountsFromText,
     loginBrowser,
     removeAccount,
     renameAccount,

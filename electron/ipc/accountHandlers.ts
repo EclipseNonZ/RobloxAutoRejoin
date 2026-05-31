@@ -8,6 +8,35 @@ const logger = new Logger('AccountIPC');
 const accountManager = new AccountManager();
 const sessionManager = new SessionManager();
 
+function normalizeImportedCookie(cookie: string): string {
+  return cookie.replace(/^_\|WARNING.*?_\|/, '').trim();
+}
+
+function parseImportedAccountLine(line: string): { alias: string; password: string; cookie: string } | null {
+  const trimmed = line.trim();
+
+  if (!trimmed || trimmed.startsWith('#')) {
+    return null;
+  }
+
+  const firstColon = trimmed.indexOf(':');
+  const secondColon = trimmed.indexOf(':', firstColon + 1);
+
+  if (firstColon <= 0 || secondColon <= firstColon) {
+    return null;
+  }
+
+  const alias = trimmed.slice(0, firstColon).trim();
+  const password = trimmed.slice(firstColon + 1, secondColon).trim();
+  const cookie = trimmed.slice(secondColon + 1).trim();
+
+  if (!alias || !cookie) {
+    return null;
+  }
+
+  return { alias, password, cookie };
+}
+
 export function registerAccountHandlers(ipcMain: IpcMain): void {
   // --- Browser login: open Chromium window → Roblox login → extract cookie ---
   ipcMain.handle('session:loginBrowser', async (event: IpcMainInvokeEvent, accountId?: string) => {
@@ -57,6 +86,50 @@ export function registerAccountHandlers(ipcMain: IpcMain): void {
     } catch (err) {
       logger.error('Failed to add account with login', err);
       return { success: false, error: 'Failed to add account with login' };
+    }
+  });
+
+  ipcMain.handle('accounts:importFromText', async (_event: IpcMainInvokeEvent, text: string) => {
+    try {
+      const imported: Array<{ alias: string; accountId: string }> = [];
+      const failed: Array<{ line: string; reason: string }> = [];
+
+      for (const line of text.split(/\r?\n/)) {
+        const parsed = parseImportedAccountLine(line);
+        if (!parsed) {
+          continue;
+        }
+
+        const cookie = normalizeImportedCookie(parsed.cookie);
+        const userInfo = await accountManager.fetchUserFromCookie(cookie);
+        if (!userInfo) {
+          failed.push({ line: line.trim(), reason: 'Invalid or expired cookie' });
+          continue;
+        }
+
+        const account = await accountManager.importAccount(parsed.alias, parsed.password, cookie);
+        if (!account) {
+          failed.push({ line: line.trim(), reason: 'Failed to create account' });
+          continue;
+        }
+
+        imported.push({ alias: account.alias, accountId: account.id });
+      }
+
+      return { success: true, data: { imported, failed } };
+    } catch (err) {
+      logger.error('Failed to import accounts from text', err);
+      return { success: false, error: 'Failed to import accounts from text' };
+    }
+  });
+
+  ipcMain.handle('accounts:exportCsv', async () => {
+    try {
+      const csv = await accountManager.exportAccountsCsv();
+      return { success: true, data: csv };
+    } catch (err) {
+      logger.error('Failed to export accounts as CSV', err);
+      return { success: false, error: 'Failed to export accounts as CSV' };
     }
   });
 
