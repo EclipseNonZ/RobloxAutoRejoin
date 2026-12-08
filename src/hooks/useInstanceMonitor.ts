@@ -47,7 +47,7 @@ export function useInstanceMonitor(): UseInstanceMonitorReturn {
     });
 
     // Also poll periodically as backup
-    const interval = setInterval(refresh, 10000);
+    const interval = setInterval(refresh, 60000);
 
     return () => {
       unsubscribe();
